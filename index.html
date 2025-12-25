@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mystery Code</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* ตั้งค่าพื้นฐาน */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #000000; /* พื้นหลังสีดำ */
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* กล่องคอนเทนเนอร์หลัก */
+        .container {
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.05); /* พื้นหลังจางๆ เพื่อให้ข้อความเด่น */
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        /* รูปภาพปริศนาแบบ Responsive */
+        .puzzle-image {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border-radius: 10px;
+            /* border: 2px solid #333; */
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        /* ข้อความคำสั่ง */
+        h2 {
+            font-weight: 400;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            font-size: 1.2rem;
+        }
+
+        /* กล่องกรอกข้อความ */
+        input[type="text"] {
+            width: 70%;
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid #555;
+            border-radius: 8px;
+            background-color: #222;
+            color: #fff;
+            outline: none;
+            font-family: 'Kanit', sans-serif;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #4CAF50;
+        }
+
+        /* ปุ่มส่งคำตอบ */
+        .submit-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-family: 'Kanit', sans-serif;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        .submit-btn:hover {
+            background-color: #45a049;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* --- Modal Styles --- */
+        .modal-overlay {
+            display: none; /* ซ่อนไว้ก่อน */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            color: #333;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.5);
+            transform: scale(0.7);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-message {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .modal-btn {
+            background-color: #333;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Kanit', sans-serif;
+            font-size: 1rem;
+        }
+
+        .modal-btn:hover {
+            background-color: #555;
+        }
+
+        /* สีสำหรับข้อความพิเศษใน Modal */
+        .success-text { color: #2e7d32; }
+        .error-text { color: #c62828; }
+
+        /* การปรับแต่งสำหรับมือถือ */
+        @media (max-width: 480px) {
+            input[type="text"] {
+                width: 100%;
+            }
+            .submit-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img src="coming_soon.png" alt="ภาพปริศนา" class="puzzle-image" id="puzzleImg">
+        
+        <h2>จากภาพปริศนาต่อไปนี้ ให้ส่งคำตอบที่ถูกต้องเพื่อลุ้นของรางวัลพิเศษ จาก อ.โอ๋</h2>
+        
+        <div>
+            <input type="text" id="answerInput" placeholder="กรอกคำตอบที่นี่...">
+            <br>
+            <button class="submit-btn" onclick="checkAnswer()">ส่งคำตอบ</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-content">
+            <p class="modal-message" id="modalMessage"></p>
+            <button class="modal-btn" onclick="closeModal()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // ฟังก์ชันตรวจสอบคำตอบ
+        function checkAnswer() {
+            const inputField = document.getElementById('answerInput');
+            const answer = inputField.value.trim(); // ตัดช่องว่างหน้าหลังออก
+            const modal = document.getElementById('resultModal');
+            const message = document.getElementById('modalMessage');
+
+            // Logic การตรวจสอบ
+            if (answer === "Hello") {
+                message.innerHTML = '<span class="success-text">ยินดีด้วย ! <br>รับรางวัลพิเศษจาก อ.โอ๋ ได้เลย</span>';
+            } else {
+                message.innerHTML = '<span class="error-text">เสียใจด้วย ลองใหม่นะ</span>';
+            }
+
+            // แสดง Modal
+            modal.classList.add('show');
+        }
+
+        // ฟังก์ชันปิด Modal
+        function closeModal() {
+            const modal = document.getElementById('resultModal');
+            modal.classList.remove('show');
+            
+            // (ทางเลือก) เคลียร์ช่องคำตอบหลังจากปิด Modal หรือไม่ก็ได้
+            // document.getElementById('answerInput').value = '';
+        }
+
+        // เพิ่มลูกเล่น: กด Enter ในช่อง Input เพื่อส่งคำตอบได้เลย
+        document.getElementById('answerInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+    </script>
+
+</body>
+</html>
